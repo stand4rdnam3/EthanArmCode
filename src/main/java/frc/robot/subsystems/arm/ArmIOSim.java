@@ -17,7 +17,7 @@ public class ArmIOSim implements ArmIO {
     private static final LoggedNetworkNumber kP = new LoggedNetworkNumber("/Tuning/kP", 0.8); 
     private static final LoggedNetworkNumber kI = new LoggedNetworkNumber("/Tuning/kI", 0.0); 
     private static final LoggedNetworkNumber kD = new LoggedNetworkNumber("/Tuning/kD", 0.001); 
-    private static final LoggedNetworkNumber kG = new LoggedNetworkNumber("/Tuning/kG", 0.0); 
+    private static final LoggedNetworkNumber kG = new LoggedNetworkNumber("/Tuning/kG", 4.036151); 
 
     private SingleJointedArmSim sim;
     private final PIDController PIDController;
