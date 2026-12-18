@@ -2,6 +2,7 @@ package frc.robot.subsystems.arm;
 
 import static edu.wpi.first.units.Units.Kilogram;
 import static edu.wpi.first.units.Units.Meter;
+import static edu.wpi.first.units.Units.Radians;
 
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
 
@@ -48,14 +49,12 @@ public class ArmIOSim implements ArmIO {
             sim.setInputVoltage(appliedvoltage);
         }
 
-        inputs.armAngle = Rotation2d.fromRadians(sim.getAngleRads());
-        inputs.armAngleRads = sim.getAngleRads();
-        inputs.testPosition = inputs.armAngle.getRadians();
+        inputs.armAngle = Radians.of(sim.getAngleRads());
+        inputs.armAngleRads = sim.getAngleRads();   
         inputs.armVelocity = sim.getVelocityRadPerSec();
         inputs.motorSupplyCurrent = sim.getCurrentDrawAmps();
         inputs.motorVoltage = appliedvoltage;
         inputs.armSetpoint = setpoint;
-        inputs.testSetpoint = PIDController.getSetpoint();
     }
 
     @Override
@@ -63,7 +62,7 @@ public class ArmIOSim implements ArmIO {
         if (isVoltageMode) {
             isVoltageMode = false;
         }
-        setpoint = setpointRads;
+        setpoint = MathUtil.clamp(setpointRads, ArmConstants.minAngle, ArmConstants.maxAngle);
     }
 
     @Override

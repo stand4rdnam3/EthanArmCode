@@ -27,7 +27,7 @@ public class RobotContainer {
   }
 
   private void configureBindings() {
-    xbox.a().onTrue(arm.SetAngleCommand(Math.PI));
+    xbox.a().onTrue(arm.SetAngleCommand(Math.PI / 2));
     xbox.b().onTrue(arm.SetAngleCommand(0));
     xbox.x().onTrue(arm.setVoltageCommand(1));
     xbox.x().onFalse(arm.stopCommand());
