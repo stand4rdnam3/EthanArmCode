@@ -4,25 +4,19 @@ import static edu.wpi.first.units.Units.Kilogram;
 import static edu.wpi.first.units.Units.Meter;
 import static edu.wpi.first.units.Units.Radians;
 
-import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
-
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.ArmFeedforward;
-import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.controller.ProfiledPIDController;
 import edu.wpi.first.math.system.plant.DCMotor;
+import edu.wpi.first.math.trajectory.TrapezoidProfile;
 import edu.wpi.first.wpilibj.simulation.SingleJointedArmSim;
 
 
 public class ArmIOSim implements ArmIO {
-    private static final LoggedNetworkNumber kP = new LoggedNetworkNumber("/Tuning/kP", 0.8); 
-    private static final LoggedNetworkNumber kI = new LoggedNetworkNumber("/Tuning/kI", 0.0); 
-    private static final LoggedNetworkNumber kD = new LoggedNetworkNumber("/Tuning/kD", 0.001); 
-    private static final LoggedNetworkNumber kG = new LoggedNetworkNumber("/Tuning/kG", 4.036151); 
 
     private SingleJointedArmSim sim;
-    private final PIDController PIDController;
-    private ArmFeedforward feedforward = new ArmFeedforward(0.0, kG.getAsDouble(), 0.0, 0.0);
+    private final ProfiledPIDController PIDController;
+    private ArmFeedforward feedforward = new ArmFeedforward(ArmConstants.kS, ArmConstants.kG, ArmConstants.kV, ArmConstants.kA);
 
     private double setpoint = 0.0;
     private double appliedvoltage = 0.0;
@@ -31,26 +25,26 @@ public class ArmIOSim implements ArmIO {
 
     public ArmIOSim() {
         sim = new SingleJointedArmSim(DCMotor.getNEO(1), ArmConstants.gearing, SingleJointedArmSim.estimateMOI(ArmConstants.armLength.in(Meter), ArmConstants.armMass.in(Kilogram)), ArmConstants.armLength.in(Meter), Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, true, 0.0);
-        PIDController = new PIDController(kP.getAsDouble(), kI.getAsDouble(), kD.getAsDouble());
+        PIDController = new ProfiledPIDController(ArmConstants.kP, ArmConstants.kI, ArmConstants.kD, new TrapezoidProfile.Constraints(ArmConstants.maxVelocity, ArmConstants.maxAcceleration));
         PIDController.enableContinuousInput(-Math.PI, Math.PI);
     }
 
     @Override
     public void updateInputs(ArmInputs inputs) {
-        sim.update(0.02);
-        PIDController.setPID(kP.getAsDouble(), kI.getAsDouble(), kD.getAsDouble());
-        feedforward.setKg(kG.getAsDouble());
+        PIDController.setPID(ArmConstants.kP, ArmConstants.kI, ArmConstants.kD);
+        feedforward.setKg(ArmConstants.kG);
 
         if (isVoltageMode) {
             sim.setInputVoltage(appliedvoltage);
         } else {
-            PIDController.setSetpoint(setpoint);
+            PIDController.setGoal(setpoint);
             appliedvoltage = MathUtil.clamp(PIDController.calculate(sim.getAngleRads()) + feedforward.calculate(sim.getAngleRads(), sim.getVelocityRadPerSec()), ArmConstants.minVoltage, ArmConstants.maxVoltage);
             sim.setInputVoltage(appliedvoltage);
         }
 
+        sim.update(0.02);
+
         inputs.armAngle = Radians.of(sim.getAngleRads());
-        inputs.armAngleRads = sim.getAngleRads();   
         inputs.armVelocity = sim.getVelocityRadPerSec();
         inputs.motorSupplyCurrent = sim.getCurrentDrawAmps();
         inputs.motorVoltage = appliedvoltage;
@@ -60,8 +54,9 @@ public class ArmIOSim implements ArmIO {
     @Override
     public void setPosition(double setpointRads) {
         if (isVoltageMode) {
-            isVoltageMode = false;
+            PIDController.reset(sim.getAngleRads(), sim.getVelocityRadPerSec());
         }
+        isVoltageMode = false;
         setpoint = MathUtil.clamp(setpointRads, ArmConstants.minAngle, ArmConstants.maxAngle);
     }
 
